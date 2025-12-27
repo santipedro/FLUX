@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flux</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-body: #050505;       
+            --bg-card: #0F0F0F;       
+            --bg-nav: rgba(10, 10, 10, 0.95);     
+            --text-main: #E5E7EB;     
+            --text-mute: #525252;     
+            --border: #1F1F1F;        
+            --accent-primary: #10B981;   
+            --accent-dark: #047857;    
+            --tag-high-bg: rgba(6, 78, 59, 0.6);   --tag-high-text: #6EE7B7;
+            --tag-med-bg: rgba(31, 41, 55, 0.6);   --tag-med-text: #D1D5DB;
+            --tag-low-bg: rgba(20, 20, 20, 0.6);   --tag-low-text: #4B5563;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 140px;
+            overflow-x: hidden;
+        }
+
+        body::before, body::after {
+            content: ''; position: fixed; 
+            width: 500px; height: 500px;
+            border-radius: 50%;
+            filter: blur(120px); 
+            z-index: -1; 
+            opacity: 0.4; 
+        }
+        body::before { top: -150px; left: -150px; background: var(--accent-dark); }
+        body::after { bottom: -100px; right: -150px; background: var(--accent-primary); }
+
+        header {
+            position: fixed; top: 0; left: 0; right: 0; height: 70px;
+            z-index: 90; padding: 0 20px;
+            display: flex; align-items: center; justify-content: flex-start;
+            background: rgba(5, 5, 5, 0.6);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px;
+            color: var(--text-main); display: flex; align-items: center;
+        }
+        .logo span.dot { color: var(--accent-primary); }
+
+        nav {
+            position: fixed; z-index: 100;
+            background: var(--bg-nav);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .nav-item {
+            cursor: pointer; color: var(--text-mute); font-weight: 500;
+            transition: all 0.2s; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+        }
+
+        @media (min-width: 769px) {
+            nav {
+                top: 16px; left: 50%; transform: translateX(-50%);
+                border-radius: 8px; padding: 5px; gap: 5px; display: flex;
+            }
+            .nav-item { padding: 8px 24px; border-radius: 6px; }
+            
+            .nav-item.active { 
+                color: #000; background: var(--accent-primary); font-weight: 700;
+                box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+            }
+        }
+
+        @media (max-width: 768px) {
+            body::before, body::after {
+                opacity: 0.15; 
+                filter: blur(150px);
+            }
+
+            header { height: 60px; justify-content: center; }
+            
+            nav {
+                top: auto; bottom: 20px; left: 20px; right: 20px;
+                border-radius: 12px; padding: 6px;
+                display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            }
+
+            .nav-item {
+                height: 44px; border-radius: 8px; font-size: 0.75rem;
+                text-transform: uppercase; letter-spacing: 1px; font-weight: 600;
+            }
+
+            .nav-item.active {
+                background: rgba(16, 185, 129, 0.1); 
+                color: var(--accent-primary); 
+                border: 1px solid var(--accent-primary);
+                box-shadow: none; /
+            }
+        }
+
+        .app-container { max-width: 700px; margin: 0 auto; padding: 20px; padding-top: 100px; }
+
+        .page-title h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 5px; color: var(--text-main); letter-spacing: -0.5px;}
+        .page-title p { color: var(--text-mute); margin-bottom: 30px; font-size: 0.95rem; }
+
+        .input-bar {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+            padding: 8px; display: flex; gap: 8px; margin-bottom: 30px; position: relative; overflow: hidden;
+            transition: border-color 0.3s; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .input-bar:focus-within { border-color: var(--accent-primary); }
+
+        input, select { background: transparent; border: none; color: white; padding: 10px; outline: none; font-size: 0.9rem; }
+        input[type="text"] { flex-grow: 1; }
+        select { color: var(--text-mute); background: var(--bg-body); border-radius: 4px; font-size: 0.8rem; border: 1px solid var(--border); }
+        
+        .btn-add { 
+            background: var(--accent-primary); color: #000; 
+            font-weight: 700; border: none; padding: 0 16px; border-radius: 6px; cursor: pointer; 
+        }
+
+        .card {
+            background: rgba(15, 15, 15, 0.7);
+            border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 8px;
+            display: flex; align-items: center; justify-content: space-between; transition: 0.2s;
+        }
+        .card:hover { border-color: var(--accent-dark); }
+        
+        .card.done .check-circle { background: var(--accent-primary); border-color: var(--accent-primary); color: #000; }
+        .card.done span { text-decoration: line-through; color: var(--text-mute); }
+        
+        .check-circle { width: 18px; height: 18px; border: 1px solid var(--text-mute); border-radius: 4px; margin-right: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 10px; color: transparent; transition: all 0.2s;}
+        
+        .tag { font-size: 0.65rem; padding: 3px 8px; border-radius: 4px; font-weight: 600; text-transform: uppercase; }
+        .high { background: var(--tag-high-bg); color: var(--tag-high-text); border: 1px solid rgba(6, 78, 59, 0.8); }
+        .med { background: var(--tag-med-bg); color: var(--tag-med-text); border: 1px solid var(--border); }
+        .low { background: var(--tag-low-bg); color: var(--tag-low-text); border: 1px solid var(--border); }
+
+        .timeline-container { position: relative; padding-left: 20px; margin-top: 20px; }
+        .timeline-container::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 0; width: 1px; background: var(--border); }
+        .timeline-item { margin-bottom: 25px; position: relative; padding-left: 25px; animation: slideIn 0.5s ease forwards; opacity: 0; }
+        .timeline-dot { position: absolute; left: 2px; top: 6px; width: 9px; height: 9px; background: var(--bg-body); border: 2px solid var(--accent-primary); border-radius: 50%; box-shadow: 0 0 10px var(--accent-primary); }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        section { display: none; }
+        section.active { display: block; animation: slideIn 0.3s ease-out; }
+
+.logo-img {
+    height: 32px;        
+    width: auto;         
+    margin-right: 12px; 
+    border-radius: 6px;  
+    
+    filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.5));
+    transition: all 0.3s ease;
+}
+
+.logo:hover .logo-img {
+    filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.8));
+    transform: scale(1.05);
+}
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+        <img src="Vector(3).png" alt="Logo Flux" class="logo-img">
+            FLUX<span class="dot">.</span>
+        </div>
+    </header>
+
+    <nav>
+        <div id="btn-tasks" class="nav-item active" onclick="switchTab('tasks')">Tarefas</div>
+        <div id="btn-events" class="nav-item" onclick="switchTab('events')">Eventos</div>
+        <div id="btn-timeline" class="nav-item" onclick="switchTab('timeline')">Timeline</div>
+    </nav>
+
+    <div class="app-container">
+        
+        <section id="tab-tasks" class="active">
+            <div class="page-title">
+                <h2>Tasks</h2>
+                <p>Suas prioridades.</p>
+            </div>
+            <div class="input-bar">
+                <input type="text" id="taskIn" placeholder="Nova tarefa..." autocomplete="off">
+                <select id="prioIn">
+                    <option value="high">Alta</option>
+                    <option value="med">Normal</option>
+                    <option value="low">Baixa</option>
+                </select>
+                <button class="btn-add" onclick="addTask()">Salvar</button>
+            </div>
+            <div id="tasks-container"></div>
+        </section>
+
+        <section id="tab-events">
+            <div class="page-title"><h2>Eventos</h2><p>Prepare seus próximos passos.</p></div>
+            <div class="input-bar">
+                <input type="text" id="eventTitle" placeholder="Título do evento...">
+                <input type="date" id="eventDate" style="color-scheme: dark;">
+                <button class="btn-add" onclick="addEvent()">Salvar</button>
+            </div>
+            <div id="events-container"></div>
+        </section>
+
+        <section id="tab-timeline">
+            <div class="page-title"><h2>Timeline</h2><p>Agenda e marcos importantes.</p></div>
+            <div class="timeline-container" id="timeline-box"></div>
+        </section>
+
+    </div>
+
+    <script>
+        let tasks = [], events = [];
+        
+        function loadData() {
+            const t = localStorage.getItem('flux_tasks_v4_2');
+            const e = localStorage.getItem('flux_events_v4_2');
+            if(t) tasks = JSON.parse(t);
+            if(e) events = JSON.parse(e);
+            if(!t && !e) { tasks = [{id: 1, txt: "Verificar equilíbrio de cores mobile", prio: "high", done: false}]; saveData(); }
+            renderTasks(); renderEvents();
+        }
+        function saveData() { localStorage.setItem('flux_tasks_v4_2', JSON.stringify(tasks)); localStorage.setItem('flux_events_v4_2', JSON.stringify(events)); }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-'+tab).classList.add('active');
+            document.getElementById('btn-'+tab).classList.add('active');
+            if(tab === 'timeline') renderTimeline();
+        }
+
+        function renderTasks() {
+            const box = document.getElementById('tasks-container'); box.innerHTML = '';
+            if (tasks.length === 0) { box.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-mute); opacity:0.6; font-size:0.85rem;"><p>Nenhuma pendência.</p></div>`; return; }
+            tasks.sort((a,b) => a.done === b.done ? 0 : a.done ? 1 : -1);
+            tasks.forEach(t => {
+                const label = t.prio === 'high' ? 'High' : (t.prio === 'med' ? 'Med' : 'Low');
+                box.innerHTML += `<div class="card ${t.done ? 'done' : ''}" onclick="toggleDone(${t.id})"><div style="display:flex; align-items:center;"><div class="check-circle">${t.done ? '✔' : ''}</div><span style="font-size:0.9rem; font-weight:500;">${t.txt}</span></div><span class="tag ${t.prio}">${label}</span></div>`;
+            });
+        }
+        function addTask() {
+            const txt = document.getElementById('taskIn').value; const prio = document.getElementById('prioIn').value;
+            if(!txt) return; tasks.unshift({ id: Date.now(), txt, prio, done: false });
+            document.getElementById('taskIn').value = ''; saveData(); renderTasks();
+        }
+        function toggleDone(id) { const t = tasks.find(x => x.id === id); if(t) { t.done = !t.done; saveData(); renderTasks(); } }
+
+        function renderEvents() {
+            const box = document.getElementById('events-container'); box.innerHTML = '';
+            const sorted = [...events].sort((a,b) => new Date(a.date) - new Date(b.date));
+            if(sorted.length === 0) { box.innerHTML = '<p style="text-align:center; color:var(--text-mute); padding:20px; font-size:0.85rem;">Sem eventos.</p>'; return; }
+            sorted.forEach(e => {
+                const d = new Date(e.date + 'T00:00:00');
+                const dia = d.getDate(); const mes = d.toLocaleDateString('pt-BR',{month:'short'}).toUpperCase().replace('.','');
+                box.innerHTML += `<div class="card"><div><div style="font-size:0.7rem; color:var(--accent-primary); letter-spacing:1px; font-weight:700;">${dia} ${mes}</div><div style="font-size:0.95rem; font-weight:600;">${e.title}</div></div><button onclick="delEvent(${e.id})" style="background:none; border:none; color:var(--text-mute); cursor:pointer;">✕</button></div>`;
+            });
+        }
+        function addEvent() {
+            const t = document.getElementById('eventTitle').value; const d = document.getElementById('eventDate').value;
+            if(!t || !d) return; events.push({ id: Date.now(), title: t, date: d });
+            document.getElementById('eventTitle').value = ''; saveData(); renderEvents();
+        }
+        function delEvent(id) { events = events.filter(e => e.id !== id); saveData(); renderEvents(); }
+        
+        function renderTimeline() {
+            const box = document.getElementById('timeline-box'); box.innerHTML = '';
+            const sorted = [...events].sort((a,b) => new Date(a.date) - new Date(b.date));
+            sorted.forEach((e, i) => {
+                const d = new Date(e.date + 'T00:00:00').toLocaleDateString('pt-BR',{day:'numeric', month:'long'});
+                box.innerHTML += `<div class="timeline-item" style="animation-delay: ${i*0.05}s"><div class="timeline-dot"></div><div style="font-size:0.7rem; color:var(--accent-primary); margin-bottom:4px; font-weight:600; text-transform:uppercase;">${d}</div><div class="card" style="margin:0; padding:12px; font-size:0.9rem;">${e.title}</div></div>`;
+            });
+        }
+        
+        document.getElementById('taskIn').addEventListener('keypress', function (e) { if (e.key === 'Enter') addTask(); });
+        loadData();
+    </script>
+</body>
+</html>
